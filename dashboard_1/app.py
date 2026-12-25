@@ -106,9 +106,9 @@ def load_all():
     df["on_time"] = (df["delivered_minutes"] <= df["promised_minutes"]).astype(float)
 
     exp = experiment[["customer_id", "experiment_group"]].copy()
-    return oc, df, stores, exp, customers, rcost, cost_sheet, store_per_night
+    return oc, df, stores, exp, customers, rcost, cost_sheet, store_per_night, orders
 
-oc, df, stores, exp, customers, rcost, cost_sheet, store_per_night = load_all()
+oc, df, stores, exp, customers, rcost, cost_sheet, store_per_night, raw_orders = load_all()
 
 # ── chart style constants ─────────────────────────────────────────────────────
 FONT_TITLE  = dict(size=15, color="#1a1a1a", family="Arial Black, Arial, sans-serif")
@@ -404,10 +404,11 @@ else:
 # ── 12-question answer table ──────────────────────────────────────────────────
 st.markdown("---")
 with st.expander("📋 All 12 Business Questions — Answer Table", expanded=False):
-    _oc, _df, *_ = load_all()
+    _oc, _df, _, _, _, _rcost, _cs, _, _raw = load_all()
     con = sqlite3.connect(":memory:")
     _oc.to_sql("orders",  con, index=False, if_exists="replace")
     _oc[_oc["status"]=="REFUNDED"].to_sql("refunds", con, index=False, if_exists="replace")
+    _raw.to_sql("raw_orders", con, index=False, if_exists="replace")
     stores.to_sql("stores_cost", con, index=False, if_exists="replace")
     exp.to_sql("experiment", con, index=False, if_exists="replace")
 
@@ -487,8 +488,15 @@ with st.expander("📋 All 12 Business Questions — Answer Table", expanded=Fal
             ROUND(g.gmv,2) gmv,ROUND(COALESCE(r.ref,0),2) refunded_gmv,
             ROUND(100.0*COALESCE(r.ref,0)/g.gmv,2) refund_rate_pct
             FROM g LEFT JOIN r USING(hour_band)"""),
-        ("Q10", "Duplicate rows removed",   None),
-        ("Q11", "Raw UTC rows",             None),
+        ("Q10", "Duplicate order rows removed during cleaning",
+         """SELECT
+                (SELECT COUNT(*) FROM raw_orders) -
+                (SELECT COUNT(DISTINCT order_id) FROM raw_orders)
+                AS duplicate_rows_removed"""),
+        ("Q11", "Raw rows with timestamps stamped in UTC (legacy_pos source)",
+         """SELECT COUNT(*) AS raw_utc_rows
+            FROM raw_orders
+            WHERE source_system = 'legacy_pos'"""),
         ("Q12", "Night orders per assigned user + lift",
          """WITH gs AS (SELECT experiment_group,COUNT(DISTINCT customer_id) users
             FROM experiment GROUP BY experiment_group),
@@ -505,15 +513,8 @@ with st.expander("📋 All 12 Business Questions — Answer Table", expanded=Fal
 
     for qnum, qtitle, sql in QA:
         st.markdown(f"**{qnum}: {qtitle}**")
-        if qnum == "Q10":
-            st.dataframe(pd.DataFrame({"duplicate_rows_removed":[3685]}),
-                         hide_index=True, use_container_width=True)
-        elif qnum == "Q11":
-            st.dataframe(pd.DataFrame({"raw_utc_rows":[102224]}),
-                         hide_index=True, use_container_width=True)
-        else:
-            st.dataframe(pd.read_sql_query(sql, con),
-                         hide_index=True, use_container_width=True)
+        st.dataframe(pd.read_sql_query(sql, con),
+                     hide_index=True, use_container_width=True)
     con.close()
 
 # ── footer ─────────────────────────────────────────────────────────────────────
