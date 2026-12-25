@@ -1,6 +1,5 @@
-# dataset files — downloaded at runtime by the app, not committed
-dashboard_1/datasets/
-datasets/
+# dataset files — committed directly for reliable Streamlit Cloud deployment
+# dashboard_1/datasets/ and datasets/ are tracked
 
 # notebooks checkpoints
 .ipynb_checkpoints/

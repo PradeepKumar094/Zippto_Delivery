@@ -34,32 +34,11 @@ TEMPLATE = "plotly_white"
 # ── data loading (cached) ─────────────────────────────────────────────────────
 @st.cache_data(show_spinner="Loading data...")
 def load_all():
-    import pathlib, urllib.request, zipfile, tempfile
+    import pathlib
 
-    DATA_URL = ("https://d2ufls9ug2ki79.cloudfront.net/uploaded/"
-                "1797833337810-zippto_night_owl_v1.1.zip")
-
-    # Priority 1: datasets/ next to app.py (local dev)
+    # datasets/ folder is committed next to app.py in dashboard_1/
     _here = pathlib.Path(__file__).parent
-    local = _here / "datasets"
-
-    # Priority 2: datasets/ at repo root (one level up)
-    if not (local / "orders.csv").exists():
-        local = _here.parent / "datasets"
-
-    # Priority 3: download from CloudFront (Streamlit Cloud, no committed data)
-    if not (local / "orders.csv").exists():
-        tmp  = pathlib.Path(tempfile.gettempdir()) / "zippto_data"
-        zzip = pathlib.Path(tempfile.gettempdir()) / "zippto.zip"
-        tmp.mkdir(exist_ok=True)
-        if not (tmp / "orders.csv").exists():
-            with st.spinner("Downloading dataset (one-time ~15 MB)..."):
-                urllib.request.urlretrieve(DATA_URL, zzip)
-                with zipfile.ZipFile(zzip, "r") as z:
-                    z.extractall(tmp)
-        local = tmp
-
-    base = str(local)
+    base  = str(_here / "datasets")
 
     orders     = pd.read_csv(f"{base}/orders.csv")
     customers  = pd.read_csv(f"{base}/customers.csv")
