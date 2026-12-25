@@ -1,0 +1,12 @@
+# dataset files — downloaded at runtime by the app, not committed
+dashboard_1/datasets/
+datasets/
+
+# notebooks checkpoints
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# python
+__pycache__/
+*.pyc
+*.pyo
