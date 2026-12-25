@@ -204,7 +204,7 @@ st.sidebar.title("🦉 Filters")
 all_cities = sorted(df["city_clean"].dropna().unique())
 sel_cities = st.sidebar.multiselect("City", all_cities, default=all_cities)
 
-sel_period = st.sidebar.radio("Period", ["All", "Night (00–03)", "Day (04–23)"])
+sel_period = st.sidebar.radio("Period", ["All", "Night (00–04)", "Day (04–23)"])
 
 wmin = int(df["week"].min())
 wmax = int(df["week"].max())
