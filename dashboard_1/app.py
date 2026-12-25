@@ -34,8 +34,29 @@ TEMPLATE = "plotly_white"
 # ── data loading (cached) ─────────────────────────────────────────────────────
 @st.cache_data(show_spinner="Cleaning data…")
 def load_all():
-    _here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in dir() else os.getcwd()
-    base  = os.path.join(_here, "datasets")
+    import os, pathlib
+
+    # Try 1: datasets/ next to app.py (local dev + Cloud if datasets is committed)
+    _here = pathlib.Path(__file__).parent if "__file__" in dir() else pathlib.Path.cwd()
+    base  = _here / "datasets"
+    # Try 2: datasets/ at repo root (one level up from dashboard_1/)
+    if not base.exists():
+        base = _here.parent / "datasets"
+
+    # Try 3: download from original URL if neither path exists
+    if not base.exists():
+        import urllib.request, zipfile, tempfile
+        base = pathlib.Path(tempfile.gettempdir()) / "zippto_data"
+        if not (base / "orders.csv").exists():
+            base.mkdir(exist_ok=True)
+            url = "https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797833337810-zippto_night_owl_v1.1.zip"
+            zippath = pathlib.Path(tempfile.gettempdir()) / "zippto.zip"
+            with st.spinner("Downloading dataset (first run only)…"):
+                urllib.request.urlretrieve(url, zippath)
+                with zipfile.ZipFile(zippath, "r") as z:
+                    z.extractall(base)
+
+    base = str(base)
 
     orders     = pd.read_csv(f"{base}/orders.csv")
     customers  = pd.read_csv(f"{base}/customers.csv")
